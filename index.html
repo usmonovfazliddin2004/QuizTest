@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Interactive Class Quiz (24 Students)</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0a1229;
+            /* ONE SOLID COLOR */
+            overflow: hidden;
+        }
+
+        /* ============================
+       COOL CUSTOM SCROLL BAR
+    =============================*/
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #00f2ff, #007bff);
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #00dbff, #006eff);
+        }
+
+        /* ============================
+       LAYOUT
+    =============================*/
+        .container {
+            display: grid;
+            grid-template-columns: 220px 1fr 300px;
+            height: 100vh;
+            color: #fff;
+        }
+
+        /* LEFT — STUDENT LIST */
+        .students {
+            background: #091025;
+            padding: 10px;
+            overflow-y: auto;
+            box-shadow: inset -5px 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .student {
+            background: #0e1a3a;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            font-size: 26px;
+            text-align: center;
+            color: #00c3ff;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .student.active {
+            background: #00c3ff;
+            color: #0e1a3a;
+            transform: scale(1.1);
+            font-weight: bold;
+        }
+
+        .student.done {
+            opacity: 0.45;
+            pointer-events: none;
+            transform: none;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+            color: #94a3b8;
+        }
+
+        /* CENTER — QUIZ PANEL */
+        .quiz-section {
+            padding: 20px;
+        }
+
+        .question-box {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+        }
+
+        .options {
+            margin-top: 20px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            user-select: none;
+        }
+
+        .option:hover {
+            background: rgba(0, 200, 255, 0.3);
+            transform: translateX(10px);
+        }
+
+        .option.correct {
+            outline: 3px solid #00ff9d;
+        }
+
+        .option.wrong {
+            outline: 3px solid #ff4b4b;
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+            transform: none;
+        }
+
+        /* RIGHT — RANDOM PICKER & TIMER */
+        .right-panel {
+            padding: 20px;
+            background: #091025;
+            box-shadow: inset 5px 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .pick-btn {
+            background: #00c3ff;
+            color: #001020;
+            width: 100%;
+            border: none;
+            padding: 15px;
+            font-size: 22px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .pick-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #0093c2;
+        }
+
+        .pick-btn:hover:not(:disabled) {
+            background: #00a0d1;
+        }
+
+        .timer {
+            margin-top: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        /* ============================
+       RESULT ANIMATION POPUP
+    =============================*/
+        .popup {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 30px;
+            color: white;
+            display: none;
+            animation: pop 0.6s ease;
+            z-index: 999;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: translate(-50%, -50%) scale(0.4);
+                opacity: 0;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .correct {
+            border: 3px solid #00ff9d;
+            color: #00ff9d;
+        }
+
+        .wrong {
+            border: 3px solid #ff4b4b;
+            color: #ff4b4b;
+        }
+
+        #currentStudentBox {
+            margin-top: 10px;
+            font-size: 22px;
+            font-weight: bold;
+            text-align: center;
+            color: #ffd54f;
+        }
+
+        .current-student-box {
+            margin-top: 30px;
+            background: #0e1a3a;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 20px;
+            color: #ffd54f;
+        }
+
+        #currentStudentDisplay {
+            color: #fff;
+            font-size: 26px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- ============ LEFT STUDENT LIST ============ -->
+        <div class="students" id="studentsList">
+        </div>
+
+        <!-- ============ CENTER QUIZ ============ -->
+        <div class="quiz-section">
+            <div class="question-box">
+                <h2 id="questionText">Savol: ...</h2>
+                <div class="options" id="optionsBox"></div>
+                <p class="small" id="hint" style="margin-top:12px;color:#cbd5e1">Random bilan bola tanlanishini kuting
+                    yoki o'ngdagi tugmani bosing.</p>
+            </div>
+        </div>
+
+        <!-- ============ RIGHT PANEL ============ -->
+        <div class="right-panel">
+            <button class="pick-btn" id="pickBtn">Random Student</button>
+
+            <div class="timer">Time: <span id="timer">-</span></div>
+
+            <!-- ⭐ YANGI QO‘SHILGAN QISM -->
+            <div class="current-student-box">
+                Tanlangan o‘quvchi:
+                <span id="currentStudentDisplay">-</span>
+            </div>
+        </div>
+
+
+
+
+    </div>
+
+    <!-- Result Popup -->
+    <div id="popup" class="popup"></div>
+
+    <script>
+        /* ================================
+           QUESTIONS (24 ta namunaviy savolni oldingi massivingizdan olindi)
+        ================================ */
+        const questions = [
+            { q: "JavaScriptda arifmetik operator qaysi?", options: ["?", "+", "=", ":"], correct: 1 },
+            { q: "“===” operatori nima qiladi?", options: ["Qo‘shadi", "Solishtiradi va tipni ham tekshiradi", "Tenglashtiradi", "Kiritadi"], correct: 1 },
+            { q: "JavaScriptda tarmoqlanuvchi operator qaysi?", options: ["for", "if", "let", "var"], correct: 1 },
+            { q: "“!=” operatori nimani bildiradi?", options: ["Teng emas", "Kattaroq", "Teng", "O‘chirish"], correct: 0 },
+            { q: "Quyidagilardan qaysi biri mantiqiy operator?", options: ["+", "&&", "*", "%"], correct: 1 },
+            { q: "“if (a > b) {}” bu qanday operator?", options: ["Takrorlovchi", "Tarmoqlanuvchi", "Arifmetik", "Mantiqiy"], correct: 1 },
+            { q: "“switch” operatori qaysi vazifa uchun ishlatiladi?", options: ["Takrorlash", "O‘zgaruvchi e'lon qilish", "Ko‘p shartli tarmoqlanish", "Funksiya yaratish"], correct: 2 },
+            { q: "“||” operatori qanday operator?", options: ["Mantiqiy YOKI", "Mantiqiy VA", "Qo‘shish", "Tenglik"], correct: 0 },
+            { q: "“a++” operatori nimani anglatadi?", options: ["a = a - 1", "a = a + 1", "a = 0", "a = a * 1"], correct: 1 },
+            { q: "“%” operatori qanday amal?", options: ["Daraja", "Bo‘lish qoldig‘i", "Ko‘paytirish", "Solistirish"], correct: 1 },
+            { q: "if-else zanjirini to‘g‘ri qo‘llash qaysi?", options: ["if {} else if {} else {}", "if else {} if {}", "else if {} if {}", "if {} else {} else {}"], correct: 0 },
+            { q: "“!==” operatori nimani bildiradi?", options: ["Teng emas (tipini tekshiradi)", "Teng emas (tipni tekshirmaydi)", "Kattaroq", "Kamroq"], correct: 0 },
+            { q: "Switch ichida qaysi so‘z ishlatiladi?", options: ["stop", "finish", "case", "select"], correct: 2 },
+            { q: "Switchda barcha variant tekshirilgach nima yoziladi?", options: ["final", "end", "else", "default"], correct: 3 },
+            { q: "“&&” operatori nechanchi holatda true qaytaradi?", options: ["At least one true bo‘lsa", "Faqat ikkalasi true bo‘lsa", "Ikkalasi false bo‘lsa", "Hech qachon true qaytarmaydi"], correct: 1 },
+            { q: "“>=” operatori nimani anglatadi?", options: ["Katta", "Kichik", "Katta yoki teng", "Kichik yoki teng"], correct: 2 },
+            { q: "if sharti qavslar ichida qanday qiymat bo‘lishi kerak?", options: ["number", "string", "boolean", "object"], correct: 2 },
+            { q: "Shart bajarilmaganda qaysi blok ishlaydi?", options: ["if", "else", "switch", "case"], correct: 1 },
+            { q: "JavaScriptda matnlarni birlashtirish operatori?", options: ["+", "-", "/", "="], correct: 0 },
+            { q: "“a = a + b” ning qisqargan yozilishi qaysi?", options: ["a++", "a += b", "a = b", "a--"], correct: 1 },
+            { q: "if (x === 5) sharti qachon true bo‘ladi?", options: ["x = 5 bo‘lsa", "x = '5' bo‘lsa", "x 5 ga qat’iy teng bo‘lsa", "x nol bo‘lsa"], correct: 2 },
+            { q: "Switchda qaysi operator blokdan chiqish uchun ishlatiladi?", options: ["stop", "break", "end", "return"], correct: 1 },
+            { q: "“?” operatori qanday nomlanadi?", options: ["Mantiqiy operator", "Uchlik (ternary) operator", "Matn operatori", "Arifmetik operator"], correct: 1 },
+            { q: "Ternary operatorining to‘g‘ri tuzilmasi qaysi?", options: ["shart ? qiymat1 : qiymat2", "shart : qiymat1 ? qiymat2", "qiymat1 ? shart : qiymat2", "if ? else :"], correct: 0 }
+        ];
+
+        let currentQuestion = 0;
+        let timerInterval = null;
+        let selectedStudents = []; // tanlanganlar ro'yxati
+        const TOTAL = 24;
+
+        /* ================================
+           24 STUDENT GENERATION
+        ================================ */
+        const studentsList = document.getElementById("studentsList");
+        for (let i = 1; i <= TOTAL; i++) {
+            let div = document.createElement("div");
+            div.className = "student";
+            div.id = "student-" + i;
+            div.textContent = i;
+            studentsList.appendChild(div);
+        }
+
+        /* refs */
+        const pickBtn = document.getElementById('pickBtn');
+        const timerEl = document.getElementById('timer');
+        const hintEl = document.getElementById('hint');
+
+        /* ================================
+           PICK STUDENT (NO REPEAT) & LOAD QUESTION
+           — important: we DO NOT auto-advance after answering.
+        ================================ */
+        function pickStudent() {
+
+            if (selectedStudents.length === TOTAL) {
+                alert("🎉 Barcha 24 ta o‘quvchi tanlab bo‘lindi!");
+                pickBtn.disabled = true;
+                return;
+            }
+
+            let id;
+            do {
+                id = Math.floor(Math.random() * TOTAL) + 1;
+            } while (selectedStudents.includes(id));
+
+            selectedStudents.push(id);
+
+            document.querySelectorAll(".student").forEach(s => s.classList.remove("active"));
+            const thisNode = document.getElementById('student-' + id);
+            thisNode.classList.add('active');
+            thisNode.classList.add('done');
+
+            // ⭐ YANGI QATOR — tanlangan o‘quvchining raqamini chiqarish
+            document.getElementById("currentStudentDisplay").textContent = id;
+
+            loadQuestion();
+            pickBtn.disabled = true;
+            hintEl.textContent = "Bu o'quvchi javob bermog'i kerak. Javob yoki vaqt tugashi bilan keyingi randomni bosing.";
+        }
+
+
+        /* ================================
+           LOAD QUESTION (creates fresh options)
+        ================================ */
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById("questionText").textContent = q.q;
+
+            const optionsBox = document.getElementById("optionsBox");
+            optionsBox.innerHTML = "";
+
+            q.options.forEach((opt, index) => {
+                const div = document.createElement("div");
+                div.className = "option";
+                div.textContent = opt;
+                // each option checks answer only once via checkAnswer which will disable all options
+                div.addEventListener('click', () => checkAnswer(index));
+                optionsBox.appendChild(div);
+            });
+
+            // start timer for this question
+            startTimer();
+        }
+
+        /* ================================
+           TIMER (stops when answered; on timeout reveal correct but DO NOT auto-advance)
+        ================================ */
+        function startTimer() {
+            clearInterval(timerInterval);
+            let t = 20;
+            timerEl.textContent = t;
+            timerInterval = setInterval(() => {
+                t--;
+                timerEl.textContent = t;
+                if (t <= 0) {
+                    clearInterval(timerInterval);
+                    // reveal correct answer and disable options
+                    revealCorrectDueToTimeout();
+                    // advance question index so next pick shows next question
+                    currentQuestion = (currentQuestion + 1) % questions.length;
+                    // allow teacher to pick next student
+                    pickBtn.disabled = false;
+                    hintEl.textContent = "Vaqt tugadi — boshqa o'quvchini tanlang.";
+                }
+            }, 1000);
+        }
+
+        /* reveal correct when time runs out */
+        function revealCorrectDueToTimeout() {
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            options.forEach((opt, idx) => {
+                opt.classList.add('disabled');
+                if (idx === q.correct) opt.classList.add('correct');
+            });
+            showPopup("⏳ Vaqt tugadi! To'g'ri javob belgilandi.", false);
+        }
+
+        /* ================================
+           CHECK ANSWER
+           — disables options, shows result, advances internal question index BUT DOES NOT load next question
+           — teacher must click Random Student to continue
+        ================================ */
+        function checkAnswer(index) {
+            // if already answered, ignore
+            const anyDisabled = Array.from(document.querySelectorAll('.option')).some(op => op.classList.contains('disabled'));
+            if (anyDisabled) return;
+
+            clearInterval(timerInterval);
+
+            const q = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+
+            // disable all options immediately
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            if (index === q.correct) {
+                options[index].classList.add('correct');
+                showPopup("🎉 To‘g‘ri javob!", true);
+            } else {
+                options[index].classList.add('wrong');
+                options[q.correct].classList.add('correct');
+                showPopup("❌ Xato! To‘g‘ri javob: " + q.options[q.correct], false);
+            }
+
+            // advance the question index so next pick shows next question
+            currentQuestion = (currentQuestion + 1) % questions.length;
+
+            // allow teacher to pick next student
+            pickBtn.disabled = false;
+            hintEl.textContent = "Natija ko'rsatildi — boshqa o'quvchini tanlash uchun Random tugmasini bosing.";
+        }
+
+        /* ================================
+           POPUP
+        ================================ */
+        function showPopup(text, isCorrect) {
+            const popup = document.getElementById("popup");
+            popup.textContent = text;
+            popup.className = "popup " + (isCorrect ? "correct" : "wrong");
+            popup.style.display = "block";
+            setTimeout(() => {
+                popup.style.display = "none";
+            }, 1800);
+        }
+
+        /* initial UI */
+        timerEl.textContent = "-";
+        hintEl.textContent = "Random bilan bola tanlanishini kuting yoki o'ngdagi tugmani bosing.";
+
+        /* wire button */
+        pickBtn.addEventListener('click', pickStudent);
+
+    </script>
+
+</body>
+
+</html>
